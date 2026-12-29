@@ -3,14 +3,14 @@ import { defineStore } from 'pinia'
 import { useMediaQuery, usePreferredReducedMotion } from '@vueuse/core'
 import { detectWebGLSupport } from '@/lib/utils'
 
-const THEME_KEY = 'pix2prompt:theme'
+const THEME_KEY = 'pix2prompt:theme-v2'
 const VIEW_MODE_KEY = 'pix2prompt:force-2d'
 
 export type ThemeMode = 'dark' | 'light'
 
 export const usePreferencesStore = defineStore('preferences', () => {
-  const savedTheme = (window.localStorage.getItem(THEME_KEY) as ThemeMode | null) || 'dark'
-  const theme = ref<ThemeMode>(savedTheme === 'light' ? 'light' : 'dark')
+  const savedTheme = (window.localStorage.getItem(THEME_KEY) as ThemeMode | null) || 'light'
+  const theme = ref<ThemeMode>(savedTheme === 'dark' ? 'dark' : 'light')
   const force2D = ref<boolean>(window.localStorage.getItem(VIEW_MODE_KEY) === 'true')
   const allowStatic3DUnderReducedMotion = ref<boolean>(false)
   const orbitPaused = ref<boolean>(false)

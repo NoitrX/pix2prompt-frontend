@@ -31,18 +31,18 @@ const emit = defineEmits<{
 <template>
   <DialogRoot :open="props.open" @update:open="(val) => emit('update:open', val)">
     <DialogPortal>
-      <DialogOverlay class="fixed inset-0 z-50 bg-black/75 transition-opacity" />
+      <DialogOverlay class="fixed inset-0 z-50 bg-[#0F172A]/70" />
       <DialogContent
         :class="
           cn(
-            'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 max-h-[90dvh] overflow-y-auto rounded-panel border border-boundary bg-surface p-5 sm:p-6 text-ink shadow-2xl',
+            'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 max-h-[90dvh] overflow-y-auto rounded-3xl border-[3px] border-boundary bg-surface p-5 sm:p-7 text-ink shadow-brutal-lg',
             props.maxWidthClass,
           )
         "
       >
-        <div class="flex items-start justify-between gap-4 border-b border-line pb-3">
+        <div class="flex items-start justify-between gap-4 border-b-2 border-boundary pb-4">
           <div>
-            <DialogTitle class="font-display text-xl font-semibold text-ink">
+            <DialogTitle class="font-display text-2xl font-extrabold tracking-tight text-ink">
               {{ props.title }}
             </DialogTitle>
             <DialogDescription v-if="props.description" class="mt-1 text-sm text-muted">
@@ -50,7 +50,7 @@ const emit = defineEmits<{
             </DialogDescription>
           </div>
           <DialogClose
-            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control border border-boundary bg-elevated text-ink hover:border-signal"
+            class="brutal-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#FACC15] text-[#0F172A]"
             aria-label="Close dialog"
           >
             <svg
@@ -59,14 +59,14 @@ const emit = defineEmits<{
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.75"
+              stroke-width="2.4"
             >
-              <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke-linecap="square" />
+              <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke-linecap="round" />
             </svg>
           </DialogClose>
         </div>
 
-        <div class="mt-4">
+        <div class="mt-5">
           <slot />
         </div>
       </DialogContent>

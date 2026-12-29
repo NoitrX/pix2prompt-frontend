@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { extractApiError, fetchInspirationBySlug } from '@/services/api'
-import { resolveMediaUrl } from '@/lib/utils'
+import { getPopSwatch, resolveMediaUrl } from '@/lib/utils'
 import { useFavoritesStore } from '@/stores/useFavoritesStore'
 import { useToastStore } from '@/stores/useToastStore'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -54,6 +54,10 @@ const isSaved = computed(() =>
   inspiration.value ? favorites.isFavorite(inspiration.value.slug) : false,
 )
 
+const swatch = computed(() =>
+  getPopSwatch((inspiration.value?.category_id || 1) - 1),
+)
+
 async function copyPromptText(text: string, id?: number) {
   try {
     await navigator.clipboard.writeText(text)
@@ -63,7 +67,11 @@ async function copyPromptText(text: string, id?: number) {
       copiedPromptId.value = null
     }, 2200)
   } catch {
-    toast.push('Clipboard write blocked', 'Select the prompt text inside the code block to copy manually.', 'danger')
+    toast.push(
+      'Clipboard write blocked',
+      'Select the prompt text inside the code block to copy manually.',
+      'danger',
+    )
   }
 }
 
@@ -79,51 +87,56 @@ function toggleSave() {
 
 <template>
   <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-    <!-- Loading State (R-27) -->
     <section
       v-if="isPending"
       aria-live="polite"
-      class="rounded-panel border border-boundary bg-surface p-10 text-center"
+      class="brutal-card p-10 text-center"
     >
-      <p class="font-mono text-xs text-signal">LOADING REFERENCE</p>
-      <h1 class="mt-2 font-display text-2xl font-semibold text-ink">
+      <span
+        class="sticker-pill inline-flex -rotate-1 bg-[#FACC15] px-3.5 py-1 font-mono text-xs font-bold text-[#0F172A]"
+      >
+        LOADING REFERENCE
+      </span>
+      <h1 class="mt-3 font-display text-2xl font-extrabold text-ink">
         Opening UI artifact and prompt specifications...
       </h1>
     </section>
 
-    <!-- Error / Not Found State (R-27) -->
     <section
       v-else-if="isError || !inspiration"
       role="alert"
-      class="rounded-panel border border-danger bg-surface p-8 text-center sm:p-12"
+      class="brutal-card p-8 text-center sm:p-12"
     >
-      <p class="font-mono text-xs text-danger">[REFERENCE NOT FOUND]</p>
-      <h1 class="mt-2 font-display text-2xl font-semibold text-ink">
+      <span
+        class="sticker-pill inline-flex bg-[#DC2626] px-3.5 py-1 font-mono text-xs font-bold text-white"
+      >
+        REFERENCE NOT FOUND
+      </span>
+      <h1 class="mt-3 font-display text-2xl font-extrabold text-ink">
         Could not open "{{ slug }}"
       </h1>
       <p class="mt-2 text-sm text-muted">{{ extractApiError(error) }}</p>
-      <div class="mt-5 flex flex-wrap justify-center gap-3">
-        <UiButton variant="secondary" @click="refetch()">Retry</UiButton>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <UiButton variant="outline" @click="refetch()">Retry</UiButton>
         <RouterLink
           to="/gallery"
-          class="inline-flex min-h-[44px] items-center rounded-control border border-signal bg-signal px-4 py-2 text-sm font-semibold text-signal-fg"
+          class="brutal-press inline-flex min-h-[44px] items-center rounded-full bg-[#2563EB] px-5 py-2 font-display text-sm font-bold text-white"
         >
           Back to Gallery
         </RouterLink>
       </div>
     </section>
 
-    <!-- Populated Two-Column Artifact Inspection View -->
     <article v-else>
-      <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
-        <RouterLink to="/" class="inline-flex min-h-[44px] items-center hover:text-signal">
+      <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-2 font-mono text-xs font-bold text-muted">
+        <RouterLink to="/" class="inline-flex min-h-[44px] items-center hover:text-ink">
           Universe
         </RouterLink>
         <span>/</span>
         <RouterLink
           v-if="inspiration.category"
           :to="`/categories/${inspiration.category.slug}`"
-          class="inline-flex min-h-[44px] items-center hover:text-signal"
+          class="inline-flex min-h-[44px] items-center hover:text-ink"
         >
           {{ inspiration.category.name }}
         </RouterLink>
@@ -131,27 +144,31 @@ function toggleSave() {
         <span class="text-ink">{{ inspiration.title }}</span>
       </nav>
 
-      <header class="flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <header class="brutal-card flex flex-col gap-5 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
         <div class="max-w-3xl">
-          <div class="flex flex-wrap items-center gap-2">
-            <UiBadge v-if="inspiration.category" tone="accent">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span
+              v-if="inspiration.category"
+              class="inline-flex -rotate-1 items-center rounded-full border-2 border-boundary px-3.5 py-1 font-mono text-xs font-bold shadow-brutal-sm"
+              :class="[swatch.bgClass, swatch.textClass]"
+            >
               {{ inspiration.category.coordinate_code }} / {{ inspiration.category.name }}
-            </UiBadge>
-            <UiBadge v-if="inspiration.status === 'draft'" tone="danger">DRAFT</UiBadge>
+            </span>
+            <UiBadge v-if="inspiration.status === 'draft'" tone="yellow">DRAFT</UiBadge>
           </div>
 
-          <h1 class="mt-2 font-display text-[clamp(1.8rem,3.3vw,2.75rem)] font-semibold leading-tight text-ink">
+          <h1 class="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.9rem)] font-extrabold leading-tight tracking-tight text-ink">
             {{ inspiration.title }}
           </h1>
 
-          <p v-if="inspiration.description" class="mt-2 text-sm text-muted sm:text-base">
+          <p v-if="inspiration.description" class="mt-2.5 text-sm leading-relaxed text-muted sm:text-base">
             {{ inspiration.description }}
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
           <UiButton
-            variant="secondary"
+            :variant="isSaved ? 'secondary' : 'outline'"
             :aria-pressed="isSaved"
             @click="toggleSave"
           >
@@ -161,9 +178,9 @@ function toggleSave() {
               viewBox="0 0 18 18"
               :fill="isSaved ? 'currentColor' : 'none'"
               stroke="currentColor"
-              stroke-width="1.6"
+              stroke-width="2"
             >
-              <path d="M4.5 2.75h9v12.5L9 12l-4.5 3.25V2.75Z" />
+              <path d="M4.5 2.75h9v12.5L9 12l-4.5 3.25V2.75Z" stroke-linejoin="round" />
             </svg>
             <span>{{ isSaved ? 'Saved in Favorites' : 'Save Favorite' }}</span>
           </UiButton>
@@ -173,14 +190,14 @@ function toggleSave() {
             :href="inspiration.source_url"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-control border border-boundary bg-surface px-4 py-2 text-sm font-medium text-ink hover:border-signal hover:bg-elevated"
+            class="brutal-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-5 py-2 font-display text-sm font-bold text-ink hover:bg-elevated"
           >
             <span>Original Source</span>
           </a>
 
           <RouterLink
             :to="`/curate?edit=${inspiration.slug}`"
-            class="inline-flex min-h-[44px] items-center rounded-control border border-boundary bg-surface px-4 py-2 text-sm font-medium text-ink hover:border-signal hover:bg-elevated"
+            class="brutal-press inline-flex min-h-[44px] items-center rounded-full bg-[#22C55E] px-5 py-2 font-display text-sm font-bold text-[#0F172A]"
           >
             Edit in Curate
           </RouterLink>
@@ -188,10 +205,9 @@ function toggleSave() {
       </header>
 
       <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <!-- Left Column: Multi-Image Viewer & Lightbox Trigger -->
         <section aria-label="Interface screenshots" class="lg:col-span-7">
-          <div class="reticle-corners overflow-hidden rounded-panel border border-boundary bg-surface">
-            <div v-if="activeImage" class="relative aspect-[16/10] w-full bg-canvas">
+          <div class="brutal-card overflow-hidden">
+            <div v-if="activeImage" class="relative aspect-[16/10] w-full bg-elevated">
               <img
                 :src="resolveMediaUrl(activeImage.file_path)"
                 :alt="`${inspiration.title} screenshot ${selectedImageIdx + 1}`"
@@ -203,13 +219,13 @@ function toggleSave() {
             </div>
             <div
               v-else
-              class="flex aspect-[16/10] w-full items-center justify-center font-mono text-xs text-muted"
+              class="flex aspect-[16/10] w-full items-center justify-center font-mono text-xs font-bold text-muted"
             >
               [NO SCREENSHOT UPLOADED]
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
-              <span class="font-mono text-xs tabular-nums text-muted">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t-[3px] border-boundary px-5 py-3.5">
+              <span class="font-mono text-xs font-bold tabular-nums text-muted">
                 <template v-if="activeImage">
                   FRAME {{ selectedImageIdx + 1 }} OF {{ inspiration.images.length }} ({{ activeImage.width }}x{{ activeImage.height }})
                 </template>
@@ -218,7 +234,7 @@ function toggleSave() {
 
               <UiButton
                 v-if="activeImage"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 @click="lightboxOpen = true"
               >
@@ -227,12 +243,11 @@ function toggleSave() {
             </div>
           </div>
 
-          <!-- Thumbnail Selector Strip for Multi-Image Inspirations -->
           <div
             v-if="inspiration.images.length > 1"
             role="list"
             aria-label="Screenshot thumbnails"
-            class="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4"
+            class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4"
           >
             <button
               v-for="(img, idx) in inspiration.images"
@@ -240,8 +255,12 @@ function toggleSave() {
               type="button"
               :aria-pressed="selectedImageIdx === idx"
               :aria-label="`View screenshot ${idx + 1}`"
-              class="overflow-hidden rounded-control border aspect-[16/10] bg-canvas"
-              :class="selectedImageIdx === idx ? 'border-signal ring-2 ring-signal' : 'border-boundary opacity-80 hover:opacity-100'"
+              class="aspect-[16/10] overflow-hidden rounded-2xl border-[2.5px] border-boundary bg-surface shadow-brutal-sm"
+              :class="
+                selectedImageIdx === idx
+                  ? 'ring-4 ring-[#FACC15]'
+                  : 'opacity-80 hover:opacity-100'
+              "
               @click="selectedImageIdx = idx"
             >
               <img
@@ -255,15 +274,14 @@ function toggleSave() {
             </button>
           </div>
 
-          <!-- Tag Links -->
           <div v-if="inspiration.tags?.length" class="mt-6">
-            <h2 class="text-xs font-semibold text-ink">Assigned Tags</h2>
-            <div class="mt-2 flex flex-wrap gap-2">
+            <h2 class="font-display text-sm font-extrabold text-ink">Assigned Tags</h2>
+            <div class="mt-2.5 flex flex-wrap gap-2">
               <RouterLink
                 v-for="tag in inspiration.tags"
                 :key="tag.id"
                 :to="`/gallery?tag=${encodeURIComponent(tag.slug)}`"
-                class="inline-flex min-h-[44px] items-center rounded-control border border-boundary bg-surface px-3 font-mono text-xs text-muted hover:border-signal hover:text-ink"
+                class="brutal-press inline-flex min-h-[44px] items-center rounded-full bg-surface px-4 font-mono text-xs font-bold text-ink hover:bg-[#FACC15] hover:text-[#0F172A]"
               >
                 #{{ tag.slug }}
               </RouterLink>
@@ -271,27 +289,25 @@ function toggleSave() {
           </div>
         </section>
 
-        <!-- Right Column: Verbatim Prompt Library & One-Click Copy (BR-PRM-03) -->
         <section aria-label="Implementation prompts" class="lg:col-span-5">
-          <div class="rounded-panel border border-boundary bg-surface p-5">
-            <div class="flex items-center justify-between gap-2 border-b border-line pb-3">
+          <div class="brutal-card p-6">
+            <div class="flex items-center justify-between gap-2 border-b-2 border-boundary pb-4">
               <div>
-                <p class="font-mono text-xs text-signal">VERBATIM PROMPT SPECIFICATION</p>
-                <h2 class="mt-0.5 font-display text-xl font-semibold text-ink">
+                <UiBadge tone="yellow" class="-rotate-1">VERBATIM PROMPT</UiBadge>
+                <h2 class="mt-2 font-display text-2xl font-extrabold tracking-tight text-ink">
                   Ready-to-Copy Prompt
                 </h2>
               </div>
-              <span class="font-mono text-xs tabular-nums text-muted">
+              <span class="rounded-full border-2 border-boundary bg-elevated px-3 py-0.5 font-mono text-xs font-bold tabular-nums text-ink">
                 {{ inspiration.prompts?.length || 0 }} {{ inspiration.prompts?.length === 1 ? 'prompt' : 'prompts' }}
               </span>
             </div>
 
-            <!-- Prompt Variant Switcher when multiple prompts exist -->
             <div
               v-if="inspiration.prompts && inspiration.prompts.length > 1"
               role="tablist"
               aria-label="Prompt variants"
-              class="mt-3 flex flex-wrap gap-2"
+              class="mt-4 flex flex-wrap gap-2"
             >
               <button
                 v-for="(p, idx) in inspiration.prompts"
@@ -299,52 +315,53 @@ function toggleSave() {
                 type="button"
                 role="tab"
                 :aria-selected="selectedPromptIdx === idx"
-                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium"
+                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-boundary px-4 py-1.5 font-display text-xs font-bold shadow-brutal-sm"
                 :class="
                   selectedPromptIdx === idx
-                    ? 'border-signal bg-elevated text-ink font-semibold'
-                    : 'border-boundary bg-canvas text-muted hover:text-ink'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'bg-surface text-ink hover:bg-elevated'
                 "
                 @click="selectedPromptIdx = idx"
               >
                 <span>{{ p.title }}</span>
-                <span v-if="p.is_primary" class="font-mono text-[10px] text-signal">[PRIMARY]</span>
+                <span v-if="p.is_primary" class="font-mono text-[10px]">[PRIMARY]</span>
               </button>
             </div>
 
             <div v-if="activePrompt" class="mt-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="text-sm font-semibold text-ink">{{ activePrompt.title }}</h3>
-                  <p v-if="activePrompt.target_tool" class="font-mono text-xs text-muted">
+                  <h3 class="font-display text-base font-extrabold text-ink">{{ activePrompt.title }}</h3>
+                  <p v-if="activePrompt.target_tool" class="font-mono text-xs font-bold text-muted">
                     Target: {{ activePrompt.target_tool }}
                   </p>
                 </div>
-                <UiBadge v-if="activePrompt.is_primary" tone="accent">PRIMARY</UiBadge>
+                <UiBadge v-if="activePrompt.is_primary" tone="green">PRIMARY</UiBadge>
               </div>
 
               <pre
-                class="mt-3 max-h-[26rem] overflow-auto rounded-control border border-boundary bg-canvas p-4 font-mono text-xs leading-relaxed text-ink whitespace-pre-wrap break-words"
+                class="mt-3 max-h-[26rem] overflow-auto rounded-xl border-[2.5px] border-boundary bg-canvas p-4 font-mono text-xs leading-relaxed text-ink whitespace-pre-wrap break-words shadow-brutal-sm"
               >{{ activePrompt.prompt_text }}</pre>
 
-              <div class="mt-4">
+              <div class="mt-5">
                 <UiButton
-                  variant="primary"
+                  :variant="copiedPromptId !== null ? 'secondary' : 'primary'"
                   class="w-full"
+                  size="lg"
                   @click="copyPromptText(activePrompt.prompt_text, activePrompt.id)"
                 >
                   <span>
-                    {{ copiedPromptId !== null ? 'Copied Verbatim to Clipboard' : 'Copy Prompt to Clipboard' }}
+                    {{ copiedPromptId !== null ? 'Copied Verbatim to Clipboard!' : 'Copy Prompt to Clipboard' }}
                   </span>
                 </UiButton>
               </div>
             </div>
 
-            <div v-else class="mt-4 rounded-control border border-line bg-canvas p-5 text-center">
+            <div v-else class="mt-4 rounded-2xl border-2 border-boundary bg-canvas p-5 text-center">
               <p class="text-sm text-muted">No prompt is attached to this draft yet.</p>
               <RouterLink
                 :to="`/curate?edit=${inspiration.slug}`"
-                class="mt-3 inline-flex min-h-[44px] items-center rounded-control border border-signal px-4 text-xs font-semibold text-ink hover:bg-elevated"
+                class="brutal-press mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#FACC15] px-5 font-display text-xs font-bold text-[#0F172A]"
               >
                 Attach Prompt in Curate
               </RouterLink>
@@ -353,7 +370,6 @@ function toggleSave() {
         </section>
       </div>
 
-      <!-- Accessible Lightbox Dialog (Escape closes via Radix Dialog) -->
       <UiDialog
         v-model:open="lightboxOpen"
         :title="inspiration.title"
@@ -365,7 +381,7 @@ function toggleSave() {
         max-width-class="max-w-6xl"
       >
         <div v-if="activeImage" class="flex flex-col gap-4">
-          <div class="overflow-auto rounded-control border border-line bg-canvas p-2">
+          <div class="overflow-auto rounded-2xl border-[2.5px] border-boundary bg-canvas p-2">
             <img
               :src="resolveMediaUrl(activeImage.file_path)"
               :alt="`${inspiration.title} full resolution preview`"
@@ -380,18 +396,18 @@ function toggleSave() {
             class="flex items-center justify-between gap-2"
           >
             <UiButton
-              variant="secondary"
+              variant="outline"
               size="sm"
               :disabled="selectedImageIdx <= 0"
               @click="selectedImageIdx = Math.max(0, selectedImageIdx - 1)"
             >
               Previous Frame
             </UiButton>
-            <span class="font-mono text-xs tabular-nums text-muted">
+            <span class="font-mono text-xs font-bold tabular-nums text-muted">
               {{ selectedImageIdx + 1 }} / {{ inspiration.images.length }}
             </span>
             <UiButton
-              variant="secondary"
+              variant="outline"
               size="sm"
               :disabled="selectedImageIdx >= inspiration.images.length - 1"
               @click="selectedImageIdx = Math.min(inspiration.images.length - 1, selectedImageIdx + 1)"

@@ -15,18 +15,14 @@ import {
   updateInspiration,
   uploadScreenshot,
 } from '@/services/api'
-import { resolveMediaUrl } from '@/lib/utils'
-import type {
-  Category,
-  Inspiration,
-  InspirationImage,
-  PromptItem,
-} from '@/types/domain'
+import { getPopSwatch, resolveMediaUrl } from '@/lib/utils'
+import type { Category, Inspiration, InspirationImage, PromptItem } from '@/types/domain'
 import { useAdminStore } from '@/stores/useAdminStore'
 import { useToastStore } from '@/stores/useToastStore'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
+import SquiggleText from '@/components/ui/SquiggleText.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -75,7 +71,6 @@ const insForm = reactive<{
   ],
 })
 
-// Category portal editor state
 const editingCategoryId = ref<number | null>(null)
 const savingCategory = ref(false)
 const categoryFormError = ref('')
@@ -122,18 +117,13 @@ async function handlePasscodeSubmit() {
   toast.push('Curate workspace unlocked', 'You can now paste screenshots and manage categories.')
 }
 
-const {
-  data: allCategories,
-  isPending: categoriesLoading,
-} = useQuery({
+const { data: allCategories, isPending: categoriesLoading } = useQuery({
   queryKey: computed(() => ['categories', 'admin', admin.isVerified]),
   queryFn: () => fetchCategories(true),
   enabled: computed(() => admin.isVerified),
 })
 
-const activeCategories = computed(() =>
-  (allCategories.value ?? []).filter((c) => c.is_active),
-)
+const activeCategories = computed(() => (allCategories.value ?? []).filter((c) => c.is_active))
 
 watch(
   activeCategories,
@@ -161,7 +151,6 @@ const {
   enabled: computed(() => admin.isVerified),
 })
 
-// Support ?edit=<slug> deep link from InspirationDetailView
 watch(
   () => [admin.isVerified, route.query.edit] as const,
   async ([verified, editSlug]) => {
@@ -471,22 +460,30 @@ async function confirmDeleteCategory() {
 
 <template>
   <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-    <!-- Admin Passcode Gate -->
     <section
       v-if="!admin.isVerified"
-      class="mx-auto max-w-md rounded-panel border border-boundary bg-surface p-6 sm:p-8"
+      class="brutal-card relative mx-auto max-w-md p-6 sm:p-8"
     >
-      <p class="font-mono text-xs text-signal">CURATOR ACCESS</p>
-      <h1 class="mt-2 font-display text-2xl font-semibold text-ink">
-        Unlock Content Curation Studio
+      <span
+        aria-hidden="true"
+        class="sticker-pill absolute right-3 -top-3 flex h-11 w-11 rotate-6 items-center justify-center bg-[#FACC15] text-[#0F172A] sm:-right-3"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="4" y="9" width="12" height="8" rx="2" />
+          <path d="M7 9V6a3 3 0 0 1 6 0v3" />
+        </svg>
+      </span>
+
+      <h1 class="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+        Unlock <SquiggleText color="#FACC15">Curate Studio</SquiggleText>
       </h1>
-      <p class="mt-2 text-sm text-muted">
-        Enter the admin passcode configured in <code class="font-mono text-ink">ADMIN_API_KEY</code> to upload or paste UI screenshots, author prompts, and edit 3D category portals.
+      <p class="mt-3 text-sm leading-relaxed text-muted">
+        Enter the admin passcode configured in <code class="font-mono font-bold text-ink">ADMIN_API_KEY</code> to upload or paste UI screenshots, author prompts, and edit 3D category portals.
       </p>
 
-      <form class="mt-5 space-y-4" @submit.prevent="handlePasscodeSubmit">
+      <form class="mt-6 space-y-4" @submit.prevent="handlePasscodeSubmit">
         <div>
-          <label for="admin-passcode" class="block text-xs font-semibold text-ink">
+          <label for="admin-passcode" class="block font-display text-xs font-bold text-ink">
             Admin Passcode
           </label>
           <input
@@ -496,44 +493,50 @@ async function confirmDeleteCategory() {
             autocomplete="current-password"
             required
             placeholder="Enter configured X-Admin-Key..."
-            class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted"
+            class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm text-ink shadow-brutal-sm placeholder:text-muted"
           />
         </div>
 
-        <p v-if="authError" role="alert" class="text-xs font-medium text-danger">
+        <p
+          v-if="authError"
+          role="alert"
+          class="rounded-xl border-2 border-boundary bg-[#DC2626] px-3.5 py-2 text-xs font-bold text-white"
+        >
           [AUTH FAILED] {{ authError }}
         </p>
 
-        <UiButton type="submit" variant="primary" class="w-full" :disabled="admin.checking">
+        <UiButton type="submit" variant="primary" class="w-full" size="lg" :disabled="admin.checking">
           {{ admin.checking ? 'Verifying Passcode...' : 'Unlock Curate Studio' }}
         </UiButton>
       </form>
     </section>
 
-    <!-- Authenticated Curation Studio -->
     <template v-else>
-      <header class="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header class="brutal-card flex flex-col gap-4 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
         <div>
-          <p class="font-mono text-xs text-signal">INTERNAL VAULT MANAGEMENT</p>
-          <h1 class="mt-1 font-display text-[clamp(1.85rem,3.3vw,2.75rem)] font-semibold text-ink">
-            Curate UI References &amp; 3D Portals
+          <h1 class="font-display text-[clamp(1.9rem,3.4vw,2.85rem)] font-extrabold tracking-tight text-ink">
+            Curate UI &amp; <SquiggleText color="#22C55E">3D Portals</SquiggleText>
           </h1>
-          <p class="mt-1 text-sm text-muted">
-            Press <kbd class="rounded-stamp border border-boundary bg-elevated px-1.5 py-0.5 font-mono text-xs text-ink">Ctrl+V</kbd> anywhere on this screen to paste a screenshot straight from your clipboard.
+          <p class="mt-2 text-sm text-muted sm:text-base">
+            Press
+            <kbd class="rounded-full border-2 border-boundary bg-[#FACC15] px-2.5 py-0.5 font-mono text-xs font-bold text-[#0F172A]">
+              Ctrl+V
+            </kbd>
+            anywhere on this screen to paste a screenshot straight from your clipboard.
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="Curate sections" class="flex gap-1.5">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div role="tablist" aria-label="Curate sections" class="flex flex-wrap gap-2">
             <button
               type="button"
               role="tab"
               :aria-selected="activeTab === 'inspirations'"
-              class="min-h-[44px] rounded-control border px-3.5 py-2 text-xs font-semibold"
+              class="brutal-press min-h-[44px] rounded-full px-4 py-2 font-display text-xs font-bold"
               :class="
                 activeTab === 'inspirations'
-                  ? 'border-signal bg-signal text-signal-fg'
-                  : 'border-boundary bg-surface text-ink hover:border-signal'
+                  ? 'bg-[#2563EB] text-white dark:bg-[#FACC15] dark:text-[#0F172A]'
+                  : 'bg-surface text-ink'
               "
               @click="activeTab = 'inspirations'"
             >
@@ -543,11 +546,11 @@ async function confirmDeleteCategory() {
               type="button"
               role="tab"
               :aria-selected="activeTab === 'categories'"
-              class="min-h-[44px] rounded-control border px-3.5 py-2 text-xs font-semibold"
+              class="brutal-press min-h-[44px] rounded-full px-4 py-2 font-display text-xs font-bold"
               :class="
                 activeTab === 'categories'
-                  ? 'border-signal bg-signal text-signal-fg'
-                  : 'border-boundary bg-surface text-ink hover:border-signal'
+                  ? 'bg-[#2563EB] text-white dark:bg-[#FACC15] dark:text-[#0F172A]'
+                  : 'bg-surface text-ink'
               "
               @click="activeTab = 'categories'"
             >
@@ -564,11 +567,11 @@ async function confirmDeleteCategory() {
       <div v-if="activeTab === 'inspirations'" class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section aria-labelledby="composer-heading" class="lg:col-span-7">
           <form
-            class="space-y-5 rounded-panel border border-boundary bg-surface p-5 sm:p-6"
+            class="brutal-card space-y-5 p-6 sm:p-7"
             @submit.prevent="submitInspirationForm"
           >
-            <div class="flex items-center justify-between gap-2 border-b border-line pb-3">
-              <h2 id="composer-heading" class="font-display text-xl font-semibold text-ink">
+            <div class="flex items-center justify-between gap-2 border-b-2 border-boundary pb-4">
+              <h2 id="composer-heading" class="font-display text-2xl font-extrabold tracking-tight text-ink">
                 {{ editingInspirationId ? 'Edit UI Reference' : 'Ingest New UI Reference' }}
               </h2>
               <UiButton
@@ -581,21 +584,20 @@ async function confirmDeleteCategory() {
               </UiButton>
             </div>
 
-            <!-- Screenshot Upload + Ctrl+V Paste Zone -->
-            <div class="rounded-control border border-dashed border-boundary bg-canvas p-4">
+            <div class="rounded-2xl border-[2.5px] border-dashed border-boundary bg-canvas p-4 sm:p-5">
               <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <label for="screenshot-upload" class="block text-sm font-semibold text-ink">
+                  <label for="screenshot-upload" class="block font-display text-sm font-extrabold text-ink">
                     UI Screenshots (PNG, JPEG, WebP up to 5 MB)
                   </label>
                   <p class="mt-0.5 text-xs text-muted">
-                    Press <span class="font-mono text-ink">Ctrl+V</span> to paste an image from your clipboard, or choose files below.
+                    Press <span class="font-mono font-bold text-ink">Ctrl+V</span> to paste from clipboard, or select image files.
                   </p>
                 </div>
 
                 <label
                   for="screenshot-upload"
-                  class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-control border border-signal bg-elevated px-4 py-2 text-xs font-semibold text-ink hover:bg-surface"
+                  class="brutal-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#FACC15] px-5 py-2 font-display text-xs font-bold text-[#0F172A]"
                 >
                   {{ uploadingFiles ? 'Uploading...' : 'Select Image Files' }}
                 </label>
@@ -614,10 +616,9 @@ async function confirmDeleteCategory() {
                 <div
                   v-for="(img, idx) in insForm.images"
                   :key="img.file_path + idx"
-                  class="overflow-hidden rounded-control border bg-surface"
-                  :class="img.is_cover ? 'border-signal' : 'border-boundary'"
+                  class="overflow-hidden rounded-2xl border-[2.5px] border-boundary bg-surface shadow-brutal-sm"
                 >
-                  <div class="aspect-[16/10] bg-canvas">
+                  <div class="aspect-[16/10] bg-elevated">
                     <img
                       :src="resolveMediaUrl(img.file_path)"
                       :alt="`Uploaded preview ${idx + 1}`"
@@ -626,14 +627,14 @@ async function confirmDeleteCategory() {
                       class="h-full w-full object-cover"
                     />
                   </div>
-                  <div class="flex items-center justify-between gap-1 p-1.5">
+                  <div class="flex items-center justify-between gap-1.5 p-2">
                     <button
                       type="button"
-                      class="min-h-[44px] flex-1 rounded-stamp border px-2 font-mono text-[11px]"
+                      class="min-h-[44px] flex-1 rounded-full border-2 border-boundary px-2 font-mono text-[11px] font-bold"
                       :class="
                         img.is_cover
-                          ? 'border-signal bg-signal/15 text-ink font-semibold'
-                          : 'border-boundary text-muted hover:text-ink'
+                          ? 'bg-[#22C55E] text-[#0F172A]'
+                          : 'bg-surface text-ink hover:bg-elevated'
                       "
                       @click="setCoverImage(idx)"
                     >
@@ -641,7 +642,7 @@ async function confirmDeleteCategory() {
                     </button>
                     <button
                       type="button"
-                      class="min-h-[44px] rounded-stamp border border-danger px-2 font-mono text-[11px] text-danger hover:bg-danger/10"
+                      class="min-h-[44px] rounded-full border-2 border-boundary bg-[#DC2626] px-2.5 font-mono text-[11px] font-bold text-white"
                       :aria-label="`Remove uploaded image ${idx + 1}`"
                       @click="removeImageAt(idx)"
                     >
@@ -654,7 +655,7 @@ async function confirmDeleteCategory() {
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div class="sm:col-span-2">
-                <label for="ins-title" class="block text-xs font-semibold text-ink">
+                <label for="ins-title" class="block font-display text-xs font-bold text-ink">
                   Reference Title (3 to 150 characters)
                 </label>
                 <input
@@ -665,19 +666,19 @@ async function confirmDeleteCategory() {
                   minlength="3"
                   maxlength="150"
                   placeholder="e.g. Split-Rail Multi-Currency Treasury Ledger"
-                  class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted"
+                  class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm text-ink shadow-brutal-sm placeholder:text-muted"
                 />
               </div>
 
               <div>
-                <label for="ins-category" class="block text-xs font-semibold text-ink">
+                <label for="ins-category" class="block font-display text-xs font-bold text-ink">
                   Active Category Portal
                 </label>
                 <select
                   id="ins-category"
                   v-model.number="insForm.category_id"
                   required
-                  class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink"
+                  class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm font-semibold text-ink shadow-brutal-sm"
                 >
                   <option v-for="cat in activeCategories" :key="cat.id" :value="cat.id">
                     {{ cat.coordinate_code }} - {{ cat.name }}
@@ -686,13 +687,13 @@ async function confirmDeleteCategory() {
               </div>
 
               <div>
-                <label for="ins-status" class="block text-xs font-semibold text-ink">
+                <label for="ins-status" class="block font-display text-xs font-bold text-ink">
                   Visibility Status
                 </label>
                 <select
                   id="ins-status"
                   v-model="insForm.status"
-                  class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink"
+                  class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm font-semibold text-ink shadow-brutal-sm"
                 >
                   <option value="published">Published (Visible in Gallery)</option>
                   <option value="draft">Draft (Curate Only)</option>
@@ -700,7 +701,7 @@ async function confirmDeleteCategory() {
               </div>
 
               <div>
-                <label for="ins-source" class="block text-xs font-semibold text-ink">
+                <label for="ins-source" class="block font-display text-xs font-bold text-ink">
                   Source Reference URL (Optional)
                 </label>
                 <input
@@ -708,25 +709,25 @@ async function confirmDeleteCategory() {
                   v-model="insForm.source_url"
                   type="url"
                   placeholder="https://dribbble.com/shots/..."
-                  class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted"
+                  class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm text-ink shadow-brutal-sm placeholder:text-muted"
                 />
               </div>
 
               <div>
-                <label for="ins-tags" class="block text-xs font-semibold text-ink">
+                <label for="ins-tags" class="block font-display text-xs font-bold text-ink">
                   Tags (Comma-separated, max 10)
                 </label>
                 <input
                   id="ins-tags"
                   v-model="insForm.tagsText"
                   type="text"
-                  placeholder="dark-mode, tailwind, split-rail"
-                  class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted"
+                  placeholder="neo-brutalism, tailwind, split-rail"
+                  class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm text-ink shadow-brutal-sm placeholder:text-muted"
                 />
               </div>
 
               <div class="sm:col-span-2">
-                <label for="ins-desc" class="block text-xs font-semibold text-ink">
+                <label for="ins-desc" class="block font-display text-xs font-bold text-ink">
                   Architectural Summary
                 </label>
                 <textarea
@@ -734,15 +735,14 @@ async function confirmDeleteCategory() {
                   v-model="insForm.description"
                   rows="2"
                   placeholder="Describe the layout structure, focal hierarchy, and interaction pattern..."
-                  class="mt-1.5 w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted"
+                  class="mt-1.5 w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2.5 text-sm text-ink shadow-brutal-sm placeholder:text-muted"
                 />
               </div>
             </div>
 
-            <!-- Verbatim Prompts Composer -->
-            <div class="space-y-4 border-t border-line pt-4">
+            <div class="space-y-4 border-t-2 border-boundary pt-5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-semibold text-ink">Implementation Prompts</span>
+                <span class="font-display text-base font-extrabold text-ink">Implementation Prompts</span>
                 <UiButton variant="secondary" size="sm" @click="addPromptBlock">
                   Add Prompt Variant
                 </UiButton>
@@ -751,18 +751,18 @@ async function confirmDeleteCategory() {
               <div
                 v-for="(prompt, pIdx) in insForm.prompts"
                 :key="pIdx"
-                class="space-y-3 rounded-control border border-boundary bg-canvas p-4"
+                class="space-y-3 rounded-2xl border-[2.5px] border-boundary bg-canvas p-4 shadow-brutal-sm"
               >
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-mono text-xs text-signal">PROMPT #{{ pIdx + 1 }}</span>
+                  <UiBadge tone="yellow">PROMPT #{{ pIdx + 1 }}</UiBadge>
                   <div class="flex items-center gap-2">
                     <button
                       type="button"
-                      class="min-h-[44px] rounded-control border px-3 font-mono text-xs"
+                      class="min-h-[44px] rounded-full border-2 border-boundary px-3.5 font-mono text-xs font-bold shadow-brutal-sm"
                       :class="
                         prompt.is_primary
-                          ? 'border-signal bg-signal/15 text-ink font-semibold'
-                          : 'border-boundary text-muted hover:text-ink'
+                          ? 'bg-[#22C55E] text-[#0F172A]'
+                          : 'bg-surface text-ink hover:bg-elevated'
                       "
                       @click="markPrimaryPrompt(pIdx)"
                     >
@@ -771,7 +771,7 @@ async function confirmDeleteCategory() {
                     <button
                       v-if="insForm.prompts.length > 1"
                       type="button"
-                      class="min-h-[44px] rounded-control border border-danger px-3 text-xs text-danger hover:bg-danger/10"
+                      class="min-h-[44px] rounded-full border-2 border-boundary bg-[#DC2626] px-3.5 font-display text-xs font-bold text-white"
                       @click="removePromptAt(pIdx)"
                     >
                       Remove
@@ -781,7 +781,7 @@ async function confirmDeleteCategory() {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label :for="`prompt-title-${pIdx}`" class="block text-xs font-semibold text-ink">
+                    <label :for="`prompt-title-${pIdx}`" class="block font-display text-xs font-bold text-ink">
                       Prompt Label
                     </label>
                     <input
@@ -790,11 +790,11 @@ async function confirmDeleteCategory() {
                       type="text"
                       required
                       placeholder="Primary Layout Prompt"
-                      class="mt-1 min-h-[44px] w-full rounded-control border border-boundary bg-surface px-3 py-2 text-xs text-ink"
+                      class="mt-1 min-h-[44px] w-full rounded-xl border-2 border-boundary bg-surface px-3.5 py-2 text-xs text-ink"
                     />
                   </div>
                   <div>
-                    <label :for="`prompt-tool-${pIdx}`" class="block text-xs font-semibold text-ink">
+                    <label :for="`prompt-tool-${pIdx}`" class="block font-display text-xs font-bold text-ink">
                       Target Coding Assistant
                     </label>
                     <input
@@ -802,13 +802,13 @@ async function confirmDeleteCategory() {
                       v-model="prompt.target_tool"
                       type="text"
                       placeholder="Cursor / Claude / Gemini"
-                      class="mt-1 min-h-[44px] w-full rounded-control border border-boundary bg-surface px-3 py-2 text-xs text-ink"
+                      class="mt-1 min-h-[44px] w-full rounded-xl border-2 border-boundary bg-surface px-3.5 py-2 text-xs text-ink"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label :for="`prompt-body-${pIdx}`" class="block text-xs font-semibold text-ink">
+                  <label :for="`prompt-body-${pIdx}`" class="block font-display text-xs font-bold text-ink">
                     Prompt Text (Stored Verbatim with Indentation)
                   </label>
                   <textarea
@@ -816,13 +816,17 @@ async function confirmDeleteCategory() {
                     v-model="prompt.prompt_text"
                     rows="6"
                     placeholder="Write the structured UI implementation prompt here..."
-                    class="mt-1 w-full rounded-control border border-boundary bg-surface p-3 font-mono text-xs leading-relaxed text-ink placeholder:text-muted"
+                    class="mt-1 w-full rounded-xl border-2 border-boundary bg-surface p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-muted"
                   />
                 </div>
               </div>
             </div>
 
-            <p v-if="formError" role="alert" class="rounded-control border border-danger bg-danger/10 p-3 text-xs font-medium text-danger">
+            <p
+              v-if="formError"
+              role="alert"
+              class="rounded-xl border-2 border-boundary bg-[#DC2626] p-3 text-xs font-bold text-white"
+            >
               [VALIDATION ERROR] {{ formError }}
             </p>
 
@@ -834,7 +838,7 @@ async function confirmDeleteCategory() {
               >
                 Cancel Edit
               </UiButton>
-              <UiButton type="submit" variant="primary" :disabled="savingInspiration || uploadingFiles">
+              <UiButton type="submit" variant="primary" size="lg" :disabled="savingInspiration || uploadingFiles">
                 {{
                   savingInspiration
                     ? 'Saving...'
@@ -847,18 +851,17 @@ async function confirmDeleteCategory() {
           </form>
         </section>
 
-        <!-- Right Column: Existing Vault Inventory (Published + Drafts) -->
         <section aria-labelledby="inventory-heading" class="lg:col-span-5">
-          <div class="rounded-panel border border-boundary bg-surface p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-              <h2 id="inventory-heading" class="font-display text-xl font-semibold text-ink">
+          <div class="brutal-card p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-boundary pb-4">
+              <h2 id="inventory-heading" class="font-display text-2xl font-extrabold tracking-tight text-ink">
                 Vault Inventory
               </h2>
               <label for="inventory-status-filter" class="sr-only">Filter by status</label>
               <select
                 id="inventory-status-filter"
                 v-model="statusFilter"
-                class="min-h-[44px] rounded-control border border-boundary bg-canvas px-3 text-xs text-ink"
+                class="min-h-[44px] rounded-xl border-2 border-boundary bg-canvas px-3.5 font-display text-xs font-bold text-ink shadow-brutal-sm"
               >
                 <option value="all">All Statuses</option>
                 <option value="published">Published Only</option>
@@ -866,11 +869,11 @@ async function confirmDeleteCategory() {
               </select>
             </div>
 
-            <div v-if="inspirationsLoading" class="py-8 text-center text-sm text-muted">
+            <div v-if="inspirationsLoading" class="py-8 text-center text-sm font-bold text-muted">
               Loading vault entries...
             </div>
             <div v-else-if="inspirationsError" role="alert" class="py-6 text-center">
-              <p class="text-xs text-danger">{{ extractApiError(inspirationsErrObj) }}</p>
+              <p class="text-xs font-bold text-danger">{{ extractApiError(inspirationsErrObj) }}</p>
               <UiButton variant="secondary" size="sm" class="mt-3" @click="refetchInspirations()">
                 Retry
               </UiButton>
@@ -879,27 +882,27 @@ async function confirmDeleteCategory() {
               v-else-if="!adminInspirations || adminInspirations.data.length === 0"
               class="py-8 text-center text-sm text-muted"
             >
-              No entries match the selected status filter. Use the form to create a new reference.
+              No references match this filter yet. Paste a screenshot on the left to add your first entry!
             </div>
 
-            <ul v-else class="mt-4 divide-y divide-line">
+            <ul v-else class="mt-4 divide-y-2 divide-boundary/25">
               <li
                 v-for="item in adminInspirations.data"
                 :key="item.id"
-                class="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0"
+                class="flex flex-col gap-3 py-4 first:pt-0 last:pb-0"
               >
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <UiBadge :tone="item.status === 'draft' ? 'danger' : 'accent'">
-                        {{ item.status.toUpperCase() }}
-                      </UiBadge>
-                      <span class="font-mono text-xs text-muted">
-                        {{ item.category?.name }}
-                      </span>
-                    </div>
-                    <p class="mt-1 truncate font-medium text-ink">{{ item.title }}</p>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <UiBadge :tone="item.status === 'draft' ? 'yellow' : 'green'">
+                      {{ item.status.toUpperCase() }}
+                    </UiBadge>
+                    <span class="font-mono text-xs font-bold text-muted">
+                      {{ item.category?.name }}
+                    </span>
                   </div>
+                  <p class="mt-1.5 truncate font-display text-base font-extrabold text-ink">
+                    {{ item.title }}
+                  </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -909,7 +912,7 @@ async function confirmDeleteCategory() {
                   <RouterLink
                     v-if="item.status === 'published'"
                     :to="`/inspirations/${item.slug}`"
-                    class="inline-flex min-h-[44px] items-center rounded-control border border-boundary bg-canvas px-3 text-xs font-medium text-ink hover:border-signal"
+                    class="brutal-press inline-flex min-h-[44px] items-center rounded-full bg-surface px-4 font-display text-xs font-bold text-ink"
                   >
                     View
                   </RouterLink>
@@ -926,11 +929,11 @@ async function confirmDeleteCategory() {
       <div v-else class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section aria-labelledby="cat-form-heading" class="lg:col-span-5">
           <form
-            class="space-y-4 rounded-panel border border-boundary bg-surface p-5 sm:p-6"
+            class="brutal-card space-y-4 p-6"
             @submit.prevent="submitCategoryForm"
           >
-            <div class="flex items-center justify-between border-b border-line pb-3">
-              <h2 id="cat-form-heading" class="font-display text-xl font-semibold text-ink">
+            <div class="flex items-center justify-between border-b-2 border-boundary pb-4">
+              <h2 id="cat-form-heading" class="font-display text-2xl font-extrabold tracking-tight text-ink">
                 {{ editingCategoryId ? 'Edit Category Portal' : 'Create Category Portal' }}
               </h2>
               <UiButton
@@ -944,7 +947,7 @@ async function confirmDeleteCategory() {
             </div>
 
             <div>
-              <label for="cat-name" class="block text-xs font-semibold text-ink">Category Name</label>
+              <label for="cat-name" class="block font-display text-xs font-bold text-ink">Category Name</label>
               <input
                 id="cat-name"
                 v-model="catForm.name"
@@ -953,13 +956,13 @@ async function confirmDeleteCategory() {
                 minlength="2"
                 maxlength="100"
                 placeholder="e.g. Developer Tools"
-                class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted"
+                class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm text-ink shadow-brutal-sm placeholder:text-muted"
               />
             </div>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label for="cat-coord" class="block text-xs font-semibold text-ink">
+                <label for="cat-coord" class="block font-display text-xs font-bold text-ink">
                   Coordinate Stamp
                 </label>
                 <input
@@ -967,18 +970,18 @@ async function confirmDeleteCategory() {
                   v-model="catForm.coordinate_code"
                   type="text"
                   placeholder="ORB-11"
-                  class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 font-mono text-sm text-ink placeholder:text-muted"
+                  class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 font-mono text-sm text-ink shadow-brutal-sm placeholder:text-muted"
                 />
               </div>
 
               <div>
-                <label for="cat-geom" class="block text-xs font-semibold text-ink">
+                <label for="cat-geom" class="block font-display text-xs font-bold text-ink">
                   3D Portal Geometry
                 </label>
                 <select
                   id="cat-geom"
                   v-model="catForm.portal_geometry"
-                  class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink"
+                  class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm font-semibold text-ink shadow-brutal-sm"
                 >
                   <option v-for="g in geometryChoices" :key="g" :value="g">{{ g }}</option>
                 </select>
@@ -986,7 +989,7 @@ async function confirmDeleteCategory() {
             </div>
 
             <div>
-              <label for="cat-desc" class="block text-xs font-semibold text-ink">
+              <label for="cat-desc" class="block font-display text-xs font-bold text-ink">
                 Portal Description
               </label>
               <textarea
@@ -994,16 +997,16 @@ async function confirmDeleteCategory() {
                 v-model="catForm.description"
                 rows="3"
                 placeholder="Describe the UI references curated inside this category..."
-                class="mt-1.5 w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted"
+                class="mt-1.5 w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2.5 text-sm text-ink shadow-brutal-sm placeholder:text-muted"
               />
             </div>
 
-            <label for="cat-active" class="flex min-h-[44px] items-center gap-2.5 text-sm text-ink">
+            <label for="cat-active" class="flex min-h-[44px] items-center gap-2.5 text-sm font-semibold text-ink">
               <input
                 id="cat-active"
                 v-model="catForm.is_active"
                 type="checkbox"
-                class="h-4 w-4 accent-[var(--accent)]"
+                class="h-5 w-5 accent-[#2563EB]"
               />
               <span>Render portal actively in the 3D Universe (BR-CAT-03)</span>
             </label>
@@ -1011,12 +1014,12 @@ async function confirmDeleteCategory() {
             <p
               v-if="categoryFormError"
               role="alert"
-              class="rounded-control border border-danger bg-danger/10 p-3 text-xs font-medium text-danger"
+              class="rounded-xl border-2 border-boundary bg-[#DC2626] p-3 text-xs font-bold text-white"
             >
               [ERROR] {{ categoryFormError }}
             </p>
 
-            <UiButton type="submit" variant="primary" class="w-full" :disabled="savingCategory">
+            <UiButton type="submit" variant="primary" size="lg" class="w-full" :disabled="savingCategory">
               {{
                 savingCategory
                   ? 'Saving...'
@@ -1029,32 +1032,35 @@ async function confirmDeleteCategory() {
         </section>
 
         <section aria-labelledby="cat-list-heading" class="lg:col-span-7">
-          <div class="rounded-panel border border-boundary bg-surface p-5">
-            <h2 id="cat-list-heading" class="border-b border-line pb-3 font-display text-xl font-semibold text-ink">
+          <div class="brutal-card p-6">
+            <h2 id="cat-list-heading" class="border-b-2 border-boundary pb-4 font-display text-2xl font-extrabold tracking-tight text-ink">
               Configured Category Portals ({{ allCategories?.length || 0 }})
             </h2>
 
-            <div v-if="categoriesLoading" class="py-8 text-center text-sm text-muted">
+            <div v-if="categoriesLoading" class="py-8 text-center text-sm font-bold text-muted">
               Loading categories from MySQL...
             </div>
 
-            <ul v-else class="mt-4 divide-y divide-line">
+            <ul v-else class="mt-4 divide-y-2 divide-boundary/25">
               <li
-                v-for="cat in allCategories"
+                v-for="(cat, idx) in allCategories"
                 :key="cat.id"
                 class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <UiBadge :tone="cat.is_active ? 'accent' : 'neutral'">
+                    <span
+                      class="inline-flex items-center rounded-full border-2 border-boundary px-3 py-0.5 font-mono text-xs font-bold shadow-brutal-sm"
+                      :class="[getPopSwatch(idx).bgClass, getPopSwatch(idx).textClass]"
+                    >
                       {{ cat.coordinate_code }}
-                    </UiBadge>
-                    <span class="font-display text-lg font-semibold text-ink">{{ cat.name }}</span>
+                    </span>
+                    <span class="font-display text-lg font-extrabold text-ink">{{ cat.name }}</span>
                     <UiBadge v-if="!cat.is_active" tone="danger">INACTIVE</UiBadge>
                   </div>
                   <p class="mt-1 text-xs text-muted">
-                    Geometry: <span class="font-mono text-ink">{{ cat.portal_geometry }}</span> |
-                    Assigned references: <span class="font-mono tabular-nums text-ink">{{ cat.inspiration_count }}</span>
+                    Geometry: <span class="font-mono font-bold text-ink">{{ cat.portal_geometry }}</span> |
+                    Assigned references: <span class="font-mono font-bold tabular-nums text-ink">{{ cat.inspiration_count }}</span>
                   </p>
                 </div>
 
@@ -1073,7 +1079,6 @@ async function confirmDeleteCategory() {
       </div>
     </template>
 
-    <!-- Delete Inspiration Confirmation Dialog -->
     <UiDialog
       :open="Boolean(deleteTarget)"
       title="Permanently delete UI reference?"
@@ -1091,7 +1096,6 @@ async function confirmDeleteCategory() {
       </div>
     </UiDialog>
 
-    <!-- Delete Category Confirmation Dialog -->
     <UiDialog
       :open="Boolean(deleteCategoryTarget)"
       title="Delete category portal?"

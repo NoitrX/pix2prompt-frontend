@@ -10,9 +10,10 @@ import {
   fetchInspirations,
   fetchTags,
 } from '@/services/api'
+import { getPopSwatch } from '@/lib/utils'
 import InspirationCard from '@/components/gallery/InspirationCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import UiBadge from '@/components/ui/UiBadge.vue'
+import SquiggleText from '@/components/ui/SquiggleText.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -128,15 +129,16 @@ const { data: categories } = useQuery({
   queryFn: () => fetchCategories(false),
 })
 
-const {
-  data: categoryDetail,
-  isError: isCategoryNotFound,
-} = useQuery({
+const { data: categoryDetail, isError: isCategoryNotFound } = useQuery({
   queryKey: computed(() => ['category-detail', routeCategorySlug.value]),
   queryFn: () => fetchCategoryBySlug(routeCategorySlug.value),
   enabled: computed(() => Boolean(routeCategorySlug.value)),
   retry: false,
 })
+
+const categorySwatch = computed(() =>
+  getPopSwatch((categoryDetail.value?.orbit_index ?? 0)),
+)
 
 const { data: allTags } = useQuery({
   queryKey: ['tags', 'public'],
@@ -174,29 +176,32 @@ const hasActiveFilters = computed(
 
 <template>
   <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-    <!-- Category Not Found Error -->
     <section
       v-if="routeCategorySlug && isCategoryNotFound"
       role="alert"
-      class="rounded-panel border border-danger bg-surface p-6 text-center sm:p-10"
+      class="brutal-card p-8 text-center sm:p-12"
     >
-      <p class="font-mono text-xs text-danger">[404 PORTAL NOT FOUND]</p>
-      <h1 class="mt-2 font-display text-2xl font-semibold text-ink">
+      <span
+        class="sticker-pill inline-flex -rotate-1 bg-[#DC2626] px-3.5 py-1 font-mono text-xs font-bold text-white"
+      >
+        404 PORTAL NOT FOUND
+      </span>
+      <h1 class="mt-4 font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
         Category "{{ routeCategorySlug }}" does not exist or is inactive
       </h1>
       <p class="mt-2 text-sm text-muted">
-        Return to the 3D Observatory or browse the complete UI reference archive.
+        Return to the 3D Playground or browse the complete UI reference gallery.
       </p>
-      <div class="mt-5 flex flex-wrap justify-center gap-3">
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
         <RouterLink
           to="/"
-          class="inline-flex min-h-[44px] items-center rounded-control border border-boundary bg-elevated px-4 py-2 text-sm font-medium text-ink hover:border-signal"
+          class="brutal-press inline-flex min-h-[44px] items-center rounded-full bg-surface px-5 py-2 font-display text-sm font-bold text-ink"
         >
           Back to Universe
         </RouterLink>
         <RouterLink
           to="/gallery"
-          class="inline-flex min-h-[44px] items-center rounded-control border border-signal bg-signal px-4 py-2 text-sm font-semibold text-signal-fg"
+          class="brutal-press inline-flex min-h-[44px] items-center rounded-full bg-[#2563EB] px-5 py-2 font-display text-sm font-bold text-white"
         >
           Open All References
         </RouterLink>
@@ -204,17 +209,16 @@ const hasActiveFilters = computed(
     </section>
 
     <template v-else>
-      <!-- Asymmetric Editorial Split Header -->
-      <header class="border-b border-line pb-6">
-        <nav aria-label="Breadcrumb" class="mb-3 flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
-          <RouterLink to="/" class="inline-flex min-h-[44px] items-center hover:text-signal">
+      <header class="brutal-card p-6 sm:p-8">
+        <nav aria-label="Breadcrumb" class="mb-3 flex flex-wrap items-center gap-2 font-mono text-xs font-bold text-muted">
+          <RouterLink to="/" class="inline-flex min-h-[44px] items-center hover:text-ink">
             Universe
           </RouterLink>
           <span>/</span>
           <RouterLink
             v-if="routeCategorySlug"
             to="/gallery"
-            class="inline-flex min-h-[44px] items-center hover:text-signal"
+            class="inline-flex min-h-[44px] items-center hover:text-ink"
           >
             Gallery
           </RouterLink>
@@ -222,16 +226,27 @@ const hasActiveFilters = computed(
           <span class="text-ink">{{ categoryDetail?.name || 'All UI References' }}</span>
         </nav>
 
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-end">
           <div class="lg:col-span-8">
-            <div v-if="categoryDetail" class="mb-2 flex items-center gap-2">
-              <UiBadge tone="accent">{{ categoryDetail.coordinate_code }}</UiBadge>
-              <span class="font-mono text-xs text-muted">PORTAL ARCHIVE</span>
+            <div v-if="categoryDetail" class="mb-3 flex items-center gap-2">
+              <span
+                class="inline-flex -rotate-1 items-center rounded-full border-2 border-boundary px-3.5 py-1 font-mono text-xs font-bold shadow-brutal-sm"
+                :class="[categorySwatch.bgClass, categorySwatch.textClass]"
+              >
+                {{ categoryDetail.coordinate_code }}
+              </span>
             </div>
-            <h1 class="font-display text-[clamp(1.85rem,3.4vw,2.85rem)] font-semibold leading-tight text-ink">
-              {{ categoryDetail ? `${categoryDetail.name} Interfaces` : 'UI Reference & Prompt Gallery' }}
+
+            <h1 class="font-display text-[clamp(1.95rem,3.6vw,3rem)] font-extrabold leading-tight tracking-tight text-ink">
+              <template v-if="categoryDetail">
+                <SquiggleText color="#FACC15">{{ categoryDetail.name }}</SquiggleText> Interfaces
+              </template>
+              <template v-else>
+                UI Reference &amp; <SquiggleText color="#FACC15">Prompt Gallery</SquiggleText>
+              </template>
             </h1>
-            <p class="mt-2 max-w-2xl text-sm text-muted sm:text-base">
+
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
               {{
                 categoryDetail?.description ||
                 'Filter interface screenshots by domain, keyword, or intersecting tags, then copy the primary prompt in one click.'
@@ -239,16 +254,16 @@ const hasActiveFilters = computed(
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 lg:col-span-4 lg:justify-end">
+          <div class="flex flex-wrap items-center gap-3 lg:col-span-4 lg:justify-end">
             <RouterLink
               to="/"
-              class="inline-flex min-h-[44px] items-center rounded-control border border-boundary bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:border-signal"
+              class="brutal-press inline-flex min-h-[44px] items-center rounded-full bg-surface px-4 py-2 font-display text-xs font-bold text-ink"
             >
               Orbital View
             </RouterLink>
             <RouterLink
               to="/curate"
-              class="inline-flex min-h-[44px] items-center rounded-control border border-signal bg-signal px-3.5 py-2 text-xs font-semibold text-signal-fg hover:brightness-110"
+              class="brutal-press inline-flex min-h-[44px] items-center rounded-full bg-[#FACC15] px-5 py-2 font-display text-xs font-bold text-[#0F172A]"
             >
               Add Reference
             </RouterLink>
@@ -256,11 +271,10 @@ const hasActiveFilters = computed(
         </div>
       </header>
 
-      <!-- Search, Category & AND-Tag Filter Bar -->
-      <section aria-label="Search and filter references" class="mt-6 rounded-panel border border-boundary bg-surface p-4 sm:p-5">
+      <section aria-label="Search and filter references" class="brutal-card mt-6 p-5 sm:p-6">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
           <div class="md:col-span-7">
-            <label for="gallery-search" class="block text-xs font-semibold text-ink">
+            <label for="gallery-search" class="block font-display text-xs font-bold text-ink">
               Keyword Search (Title &amp; Notes)
             </label>
             <input
@@ -268,19 +282,19 @@ const hasActiveFilters = computed(
               type="search"
               :value="searchInput"
               placeholder="Search layouts, e.g. ledger, split-rail, configurator..."
-              class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted"
+              class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm text-ink shadow-brutal-sm placeholder:text-muted"
               @input="onSearchInput"
             />
           </div>
 
           <div class="md:col-span-5">
-            <label for="category-filter" class="block text-xs font-semibold text-ink">
+            <label for="category-filter" class="block font-display text-xs font-bold text-ink">
               Category Portal
             </label>
             <select
               id="category-filter"
               :value="activeCategorySlug"
-              class="mt-1.5 min-h-[44px] w-full rounded-control border border-boundary bg-canvas px-3.5 py-2 text-sm text-ink"
+              class="mt-1.5 min-h-[46px] w-full rounded-xl border-[2.5px] border-boundary bg-canvas px-4 py-2 text-sm font-semibold text-ink shadow-brutal-sm"
               @change="handleCategoryChange"
             >
               <option value="">All Active Categories</option>
@@ -291,81 +305,87 @@ const hasActiveFilters = computed(
           </div>
         </div>
 
-        <!-- Multi-Tag AND Filter Chips (BR-SRC-02) -->
-        <div v-if="allTags && allTags.length > 0" class="mt-4 border-t border-line pt-4">
+        <div v-if="allTags && allTags.length > 0" class="mt-5 border-t-2 border-boundary pt-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-ink">
+            <span class="font-display text-xs font-bold text-ink">
               Filter by Tags
-              <span class="font-normal text-muted">(selecting multiple tags narrows results with AND logic)</span>
+              <span class="font-sans font-normal text-muted">(multiple tags narrow results with AND logic)</span>
             </span>
-            <button
+            <UiButton
               v-if="hasActiveFilters"
-              type="button"
-              class="inline-flex min-h-[44px] items-center rounded-control border border-boundary bg-elevated px-3 text-xs font-medium text-ink hover:border-signal"
+              variant="secondary"
+              size="sm"
               @click="resetFilters"
             >
               Clear Active Filters
-            </button>
+            </UiButton>
           </div>
 
-          <div class="mt-2 flex flex-wrap gap-2">
+          <div class="mt-3 flex flex-wrap gap-2">
             <button
               v-for="tag in allTags"
               :key="tag.id"
               type="button"
               :aria-pressed="selectedTags.includes(tag.slug)"
-              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-control border px-3 py-1.5 font-mono text-xs transition-colors"
+              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-boundary px-3.5 py-1.5 font-mono text-xs font-bold shadow-brutal-sm transition-transform hover:-translate-y-0.5"
               :class="
                 selectedTags.includes(tag.slug)
-                  ? 'border-signal bg-signal text-signal-fg font-semibold'
-                  : 'border-boundary bg-canvas text-muted hover:border-signal hover:text-ink'
+                  ? 'bg-[#2563EB] text-white dark:bg-[#FACC15] dark:text-[#0F172A]'
+                  : 'bg-surface text-ink hover:bg-[#FACC15] hover:text-[#0F172A]'
               "
               @click="toggleTag(tag.slug)"
             >
               <span>#{{ tag.slug }}</span>
-              <span v-if="tag.usage_count" class="tabular-nums opacity-80">({{ tag.usage_count }})</span>
+              <span v-if="tag.usage_count" class="tabular-nums opacity-85">({{ tag.usage_count }})</span>
             </button>
           </div>
         </div>
       </section>
 
-      <!-- Loading State (R-27) -->
       <section
         v-if="isPending"
         aria-live="polite"
-        class="mt-8 rounded-panel border border-boundary bg-surface p-10 text-center"
+        class="brutal-card mt-8 p-10 text-center"
       >
-        <p class="font-mono text-xs text-signal">LOADING ARCHIVE</p>
-        <p class="mt-2 text-base font-medium text-ink">
+        <span
+          class="sticker-pill inline-flex -rotate-1 bg-[#FACC15] px-3.5 py-1 font-mono text-xs font-bold text-[#0F172A]"
+        >
+          LOADING ARCHIVE
+        </span>
+        <p class="mt-3 font-display text-lg font-bold text-ink">
           Fetching matching UI screenshots and prompts...
         </p>
       </section>
 
-      <!-- Error State (R-27) -->
       <section
         v-else-if="isError"
         role="alert"
-        class="mt-8 rounded-panel border border-danger bg-surface p-8 text-center"
+        class="brutal-card mt-8 p-8 text-center"
       >
-        <p class="font-mono text-xs text-danger">[QUERY FAILED]</p>
-        <p class="mt-2 text-base font-semibold text-ink">
+        <span
+          class="sticker-pill inline-flex bg-[#DC2626] px-3.5 py-1 font-mono text-xs font-bold text-white"
+        >
+          QUERY FAILED
+        </span>
+        <p class="mt-3 font-display text-lg font-bold text-ink">
           Could not retrieve UI references from the server
         </p>
         <p class="mt-1 text-sm text-muted">{{ extractApiError(error) }}</p>
-        <div class="mt-4">
+        <div class="mt-5">
           <UiButton variant="primary" @click="refetch()">Retry Search</UiButton>
         </div>
       </section>
 
-      <!-- Empty State (R-27: distinct filtered-to-nothing vs empty category) -->
       <section
         v-else-if="!inspirationsResult || inspirationsResult.data.length === 0"
-        class="mt-8 rounded-panel border border-boundary bg-surface p-8 text-center sm:p-12"
+        class="brutal-card mt-8 p-8 text-center sm:p-12"
       >
-        <p class="font-mono text-xs text-signal">
-          {{ hasActiveFilters ? '[NO MATCHING RESULTS]' : '[EMPTY CATEGORY]' }}
-        </p>
-        <h2 class="mt-2 font-display text-xl font-semibold text-ink">
+        <span
+          class="sticker-pill inline-flex rotate-1 bg-[#EC4899] px-3.5 py-1 font-mono text-xs font-bold text-[#0F172A]"
+        >
+          {{ hasActiveFilters ? 'NO MATCHING RESULTS' : 'EMPTY PORTAL' }}
+        </span>
+        <h2 class="mt-4 font-display text-2xl font-extrabold tracking-tight text-ink">
           {{
             hasActiveFilters
               ? 'No UI references matched all active search and tag filters'
@@ -376,17 +396,17 @@ const hasActiveFilters = computed(
           {{
             hasActiveFilters
               ? 'Try removing one of the selected AND tags or clearing the search keyword.'
-              : 'Open Curate to paste a screenshot and attach its implementation prompt.'
+              : 'Open Curate to paste a screenshot with Ctrl+V and attach its implementation prompt.'
           }}
         </p>
-        <div class="mt-5 flex flex-wrap justify-center gap-3">
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
           <UiButton v-if="hasActiveFilters" variant="primary" @click="resetFilters">
             Reset Active Filters
           </UiButton>
           <RouterLink
             v-else
             to="/curate"
-            class="inline-flex min-h-[44px] items-center rounded-control border border-signal bg-signal px-4 py-2 text-sm font-semibold text-signal-fg"
+            class="brutal-press inline-flex min-h-[46px] items-center rounded-full bg-[#FACC15] px-6 py-2.5 font-display text-sm font-bold text-[#0F172A]"
           >
             Paste Screenshot in Curate
           </RouterLink>
@@ -394,16 +414,22 @@ const hasActiveFilters = computed(
       </section>
 
       <section v-else class="mt-8" aria-labelledby="gallery-results-heading">
-        <div class="mb-4 flex items-center justify-between text-xs font-mono text-muted">
-          <h2 id="gallery-results-heading" class="tabular-nums font-normal">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="gallery-results-heading"
+            class="inline-flex items-center rounded-full border-2 border-boundary bg-surface px-4 py-1 font-mono text-xs font-bold tabular-nums text-ink shadow-brutal-sm"
+          >
             SHOWING {{ inspirationsResult.data.length }} OF {{ inspirationsResult.meta.total }} REFERENCES
           </h2>
-          <span v-if="inspirationsResult.meta.total_pages > 1" class="tabular-nums">
+          <span
+            v-if="inspirationsResult.meta.total_pages > 1"
+            class="rounded-full border-2 border-boundary bg-[#FACC15] px-3.5 py-1 font-mono text-xs font-bold tabular-nums text-[#0F172A] shadow-brutal-sm"
+          >
             PAGE {{ inspirationsResult.meta.page }} / {{ inspirationsResult.meta.total_pages }}
           </span>
         </div>
 
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           <InspirationCard
             v-for="(item, idx) in inspirationsResult.data"
             :key="item.id"
@@ -413,14 +439,13 @@ const hasActiveFilters = computed(
           />
         </div>
 
-        <!-- Pagination Controls -->
         <nav
           v-if="inspirationsResult.meta.total_pages > 1"
           aria-label="Pagination"
-          class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6"
+          class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t-2 border-boundary pt-6"
         >
           <UiButton
-            variant="secondary"
+            variant="outline"
             size="sm"
             :disabled="currentPage <= 1"
             @click="goToPage(currentPage - 1)"
@@ -428,12 +453,12 @@ const hasActiveFilters = computed(
             Previous Page
           </UiButton>
 
-          <span class="font-mono text-xs tabular-nums text-muted">
+          <span class="font-mono text-xs font-bold tabular-nums text-muted">
             Page {{ inspirationsResult.meta.page }} of {{ inspirationsResult.meta.total_pages }}
           </span>
 
           <UiButton
-            variant="secondary"
+            variant="outline"
             size="sm"
             :disabled="currentPage >= inspirationsResult.meta.total_pages"
             @click="goToPage(currentPage + 1)"

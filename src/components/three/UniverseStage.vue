@@ -2,12 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { TresCanvas } from '@tresjs/core'
+import { getPopSwatch } from '@/lib/utils'
 import type { Category } from '@/types/domain'
 import { usePreferencesStore } from '@/stores/usePreferencesStore'
 import OrbitalUniverseScene from '@/components/three/OrbitalUniverseScene.vue'
 import CategoryAtlasGrid from '@/components/three/CategoryAtlasGrid.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import UiBadge from '@/components/ui/UiBadge.vue'
+import SquiggleText from '@/components/ui/SquiggleText.vue'
 
 const props = defineProps<{
   categories: Category[]
@@ -32,7 +33,12 @@ watch(
   { immediate: true },
 )
 
-const clearColor = computed(() => (prefs.theme === 'dark' ? '#0D0C0A' : '#F7F4EE'))
+const clearColor = computed(() => (prefs.theme === 'dark' ? '#0F172A' : '#F4F8FF'))
+
+const activeSwatch = computed(() => {
+  const idx = props.categories.findIndex((c) => c.slug === activeCategory.value?.slug)
+  return getPopSwatch(idx >= 0 ? idx : 0)
+})
 
 function handleHoverPortal(cat: Category | null) {
   if (cat) {
@@ -56,13 +62,12 @@ function triggerPortalFlyThrough(cat: Category) {
 
 <template>
   <div>
-    <!-- 3D Spatial Universe Stage (Desktop WebGL + Motion Permitted) -->
+    <!-- 3D Spatial Pop-Brutalist Universe Stage -->
     <section
       v-if="prefs.shouldUse3DUniverse"
-      aria-label="Interactive 3D UI Category Observatory"
-      class="relative min-h-[calc(100dvh-4.25rem)] w-full overflow-hidden border-b border-line"
+      aria-label="Interactive 3D UI Category Playground"
+      class="relative min-h-[calc(100dvh-4.5rem)] w-full overflow-hidden"
     >
-      <!-- Persistent WebGL Canvas -->
       <div class="absolute inset-0 z-0 h-full w-full">
         <TresCanvas :clear-color="clearColor" shadows :alpha="false">
           <OrbitalUniverseScene
@@ -78,27 +83,41 @@ function triggerPortalFlyThrough(cat: Category) {
         </TresCanvas>
       </div>
 
-      <!-- Foreground Observatory HUD Overlay -->
-      <div class="pointer-events-none relative z-10 mx-auto flex min-h-[calc(100dvh-4.25rem)] max-w-7xl flex-col justify-between gap-6 px-4 py-6 sm:px-6 lg:py-8">
-        <!-- Top Asymmetric Brief + Motion Controls -->
+      <!-- Foreground Neo-Brutalist Sticker HUD -->
+      <div
+        class="pointer-events-none relative z-10 mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-7xl flex-col justify-between gap-6 px-4 py-6 sm:px-6 lg:py-8"
+      >
         <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div class="pointer-events-auto max-w-xl rounded-panel border border-boundary bg-surface/95 p-5">
-            <h1 class="font-display text-[clamp(1.85rem,3.1vw,2.9rem)] font-semibold leading-[1.12] text-ink">
-              Spatial UI Reference &amp; Prompt Observatory
+          <div class="brutal-card pointer-events-auto relative max-w-xl p-6">
+            <!-- Floating Sticker Compass Icon -->
+            <span
+              aria-hidden="true"
+              class="sticker-pill absolute -right-3 -top-3 flex h-11 w-11 rotate-6 items-center justify-center bg-[#FACC15] text-[#0F172A]"
+            >
+              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="10" cy="10" r="7.5" />
+                <polygon points="12.8,7.2 11,11 7.2,12.8 9,9" fill="currentColor" />
+              </svg>
+            </span>
+
+            <h1
+              class="font-display text-[clamp(1.9rem,3.2vw,2.95rem)] font-extrabold leading-[1.08] tracking-tight text-ink"
+            >
+              3D UI Reference &amp; <SquiggleText color="#FACC15">Prompt Vault</SquiggleText>
             </h1>
-            <p class="mt-2.5 text-sm leading-relaxed text-muted sm:text-base">
-              Select an orbital portal in 3D space or pick a coordinate below to inspect high-resolution interface layouts and copy verbatim build prompts.
+            <p class="mt-3 text-sm leading-relaxed text-muted sm:text-base">
+              Click any floating 3D portal ring or pick a sticker coordinate below to inspect real interface screenshots and copy verbatim prompts.
             </p>
-            <div class="mt-4 flex flex-wrap items-center gap-2.5">
+            <div class="mt-5 flex flex-wrap items-center gap-3">
               <RouterLink
                 to="/gallery"
-                class="inline-flex min-h-[44px] items-center justify-center rounded-control border border-signal bg-signal px-4 py-2 text-sm font-semibold text-signal-fg hover:brightness-110"
+                class="brutal-press inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#2563EB] px-5 py-2 font-display text-sm font-bold text-white"
               >
                 Browse All References
               </RouterLink>
               <RouterLink
                 to="/curate"
-                class="inline-flex min-h-[44px] items-center justify-center rounded-control border border-boundary bg-elevated px-4 py-2 text-sm font-medium text-ink hover:border-signal"
+                class="brutal-press inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FACC15] px-5 py-2 font-display text-sm font-bold text-[#0F172A]"
               >
                 Paste New Screenshot
               </RouterLink>
@@ -106,7 +125,7 @@ function triggerPortalFlyThrough(cat: Category) {
           </div>
 
           <!-- Pause Control (>5s motion rule R-39) & 2D Mode Toggle -->
-          <div class="pointer-events-auto flex flex-wrap items-center gap-2 self-start">
+          <div class="pointer-events-auto flex flex-wrap items-center gap-2.5 self-start">
             <UiButton
               v-if="!prefs.prefersReducedMotion"
               variant="secondary"
@@ -118,35 +137,37 @@ function triggerPortalFlyThrough(cat: Category) {
             </UiButton>
             <span
               v-else
-              class="inline-flex min-h-[44px] items-center rounded-control border border-boundary bg-surface/95 px-3 font-mono text-xs text-muted"
+              class="sticker-pill inline-flex min-h-[44px] items-center bg-[#FACC15] px-4 font-mono text-xs font-bold text-[#0F172A]"
             >
               STATIC 3D (REDUCED MOTION)
             </span>
-            <UiButton
-              variant="outline"
-              size="sm"
-              class="bg-surface/95"
-              @click="prefs.toggleViewMode()"
-            >
-              <span>Switch to 2D Atlas</span>
+            <UiButton variant="outline" size="sm" @click="prefs.toggleViewMode()">
+              <span>Switch to 2D Board</span>
             </UiButton>
           </div>
         </div>
 
-        <!-- Bottom Active Portal Inspector + Keyboard-Accessible Orbital Rail -->
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+        <!-- Bottom Active Portal Sticker Card + Keyboard-Accessible Coordinate Pills -->
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-end">
           <div
             v-if="activeCategory"
-            class="reticle-corners pointer-events-auto rounded-panel border border-boundary bg-surface/95 p-5 lg:col-span-5"
+            class="brutal-card pointer-events-auto relative p-5 sm:-rotate-[0.8deg] lg:col-span-5"
           >
             <div class="flex items-center justify-between gap-2">
-              <UiBadge tone="accent">{{ activeCategory.coordinate_code }}</UiBadge>
-              <span class="font-mono text-xs tabular-nums text-muted">
+              <span
+                class="inline-flex items-center rounded-full border-2 border-boundary px-3 py-1 font-mono text-xs font-bold shadow-brutal-sm"
+                :class="[activeSwatch.bgClass, activeSwatch.textClass]"
+              >
+                {{ activeCategory.coordinate_code }}
+              </span>
+              <span
+                class="rounded-full border-2 border-boundary bg-elevated px-3 py-0.5 font-mono text-xs font-bold tabular-nums text-ink"
+              >
                 {{ activeCategory.inspiration_count }}
                 {{ activeCategory.inspiration_count === 1 ? 'reference' : 'references' }}
               </span>
             </div>
-            <h2 class="mt-2.5 font-display text-2xl font-semibold text-ink">
+            <h2 class="mt-3 font-display text-2xl font-extrabold tracking-tight text-ink">
               {{ activeCategory.name }}
             </h2>
             <p class="mt-1 text-sm text-muted">
@@ -159,26 +180,26 @@ function triggerPortalFlyThrough(cat: Category) {
             </div>
           </div>
 
-          <div class="pointer-events-auto rounded-panel border border-boundary bg-surface/95 p-4 lg:col-span-7">
-            <p class="mb-2.5 font-mono text-xs text-muted">
-              ORBITAL COORDINATES ({{ props.categories.length }} ACTIVE PORTALS)
+          <div class="brutal-card pointer-events-auto p-5 lg:col-span-7">
+            <p class="mb-3 font-mono text-xs font-bold text-muted">
+              ORBITAL STICKER PORTALS ({{ props.categories.length }} ACTIVE)
             </p>
             <div class="flex flex-wrap gap-2">
               <button
-                v-for="cat in props.categories"
+                v-for="(cat, idx) in props.categories"
                 :key="cat.id"
                 type="button"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-control border px-3 py-1.5 text-left text-xs font-medium transition-colors"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-boundary px-3.5 py-1.5 text-left font-display text-xs font-bold shadow-brutal-sm transition-transform hover:-translate-y-0.5"
                 :class="
                   activeCategory?.slug === cat.slug
-                    ? 'border-signal bg-elevated text-ink font-semibold'
-                    : 'border-boundary bg-canvas text-muted hover:border-signal hover:text-ink'
+                    ? [getPopSwatch(idx).bgClass, getPopSwatch(idx).textClass]
+                    : 'bg-surface text-ink hover:bg-elevated'
                 "
                 @mouseenter="activeCategory = cat"
                 @focus="activeCategory = cat"
                 @click="triggerPortalFlyThrough(cat)"
               >
-                <span class="font-mono text-signal">{{ cat.coordinate_code }}</span>
+                <span class="font-mono">{{ cat.coordinate_code }}</span>
                 <span>{{ cat.name }}</span>
               </button>
             </div>
@@ -187,53 +208,73 @@ function triggerPortalFlyThrough(cat: Category) {
       </div>
     </section>
 
-    <!-- 2D Fallback Mode (Mobile, Reduced Motion, No WebGL, or User Toggled) -->
+    <!-- 2D Fallback Mode Hero + Wave-Divided Navy Category Atlas -->
     <div v-else>
-      <section class="border-b border-line bg-surface/50">
-        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
-          <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div class="max-w-2xl">
-              <h1 class="font-display text-[clamp(1.85rem,4vw,3rem)] font-semibold leading-tight text-ink">
-                Spatial UI Reference &amp; Prompt Observatory
-              </h1>
-              <p class="mt-3 text-base text-muted">
-                Browse curated interface screenshots organized by domain and copy structured prompts directly into your coding workflow.
-              </p>
-              <div class="mt-5 flex flex-wrap items-center gap-3">
-                <RouterLink
-                  to="/gallery"
-                  class="inline-flex min-h-[44px] items-center justify-center rounded-control border border-signal bg-signal px-4 py-2 text-sm font-semibold text-signal-fg hover:brightness-110"
-                >
-                  Browse Full Gallery
-                </RouterLink>
-                <RouterLink
-                  to="/curate"
-                  class="inline-flex min-h-[44px] items-center justify-center rounded-control border border-boundary bg-elevated px-4 py-2 text-sm font-medium text-ink hover:border-signal"
-                >
-                  Paste New Screenshot
-                </RouterLink>
-                <UiButton
-                  v-if="prefs.webglSupported && !prefs.isCompactViewport"
-                  variant="outline"
-                  size="sm"
-                  @click="prefs.toggleViewMode()"
-                >
-                  {{ prefs.prefersReducedMotion ? 'Open Static 3D Stage' : 'Enable 3D Orbit View' }}
-                </UiButton>
-              </div>
-            </div>
+      <section class="bg-canvas pt-8 pb-6 sm:pt-12 sm:pb-10">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6">
+          <div class="brutal-card relative p-6 sm:p-10">
+            <!-- Floating Camera & Sun Sticker Badges -->
+            <span
+              aria-hidden="true"
+              class="sticker-pill absolute -right-3 -top-4 hidden h-12 w-12 rotate-6 items-center justify-center bg-[#FACC15] text-[#0F172A] sm:flex"
+            >
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="6" width="18" height="13" rx="3" />
+                <circle cx="12" cy="12.5" r="3.2" />
+                <path d="M8.5 6L10 4h4l1.5 2" />
+              </svg>
+            </span>
 
-            <p class="font-mono text-xs text-muted">
-              <span v-if="prefs.isCompactViewport">MOBILE 2D ATLAS ACTIVE</span>
-              <span v-else-if="prefs.prefersReducedMotion">REDUCED-MOTION 2D ATLAS ACTIVE</span>
-              <span v-else-if="!prefs.webglSupported">WEBGL FALLBACK 2D ATLAS ACTIVE</span>
-              <span v-else>2D ATLAS MODE SELECTED</span>
-            </p>
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div class="max-w-2xl">
+                <h1
+                  class="font-display text-[clamp(2rem,4.2vw,3.35rem)] font-extrabold leading-[1.08] tracking-tight text-ink"
+                >
+                  3D UI Reference &amp; <SquiggleText color="#FACC15">Prompt Vault</SquiggleText>
+                </h1>
+                <p class="mt-4 text-base leading-relaxed text-muted sm:text-lg">
+                  Organize your favorite interface screenshots by category and copy ready-to-run build prompts straight into your editor.
+                </p>
+                <div class="mt-6 flex flex-wrap items-center gap-3">
+                  <RouterLink
+                    to="/gallery"
+                    class="brutal-press inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#2563EB] px-6 py-2.5 font-display text-sm font-bold text-white"
+                  >
+                    Browse Full Gallery
+                  </RouterLink>
+                  <RouterLink
+                    to="/curate"
+                    class="brutal-press inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#FACC15] px-6 py-2.5 font-display text-sm font-bold text-[#0F172A]"
+                  >
+                    Paste New Screenshot
+                  </RouterLink>
+                  <UiButton
+                    v-if="prefs.webglSupported && !prefs.isCompactViewport"
+                    variant="outline"
+                    @click="prefs.toggleViewMode()"
+                  >
+                    {{ prefs.prefersReducedMotion ? 'Open Static 3D Stage' : 'Enable 3D Orbit View' }}
+                  </UiButton>
+                </div>
+              </div>
+
+              <span
+                class="sticker-pill inline-flex -rotate-1 self-start bg-[#22C55E] px-3.5 py-1.5 font-mono text-xs font-bold text-[#0F172A] lg:self-end"
+              >
+                <span v-if="prefs.isCompactViewport">MOBILE 2D BOARD</span>
+                <span v-else-if="prefs.prefersReducedMotion">REDUCED-MOTION 2D BOARD</span>
+                <span v-else-if="!prefs.webglSupported">WEBGL FALLBACK BOARD</span>
+                <span v-else>2D BOARD SELECTED</span>
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
       <CategoryAtlasGrid :categories="props.categories" />
     </div>
+
+    <!-- Also show the Navy Category Board & Guided 4-Step Flow below the 3D Stage on Desktop -->
+    <CategoryAtlasGrid v-if="prefs.shouldUse3DUniverse" :categories="props.categories" />
   </div>
 </template>
