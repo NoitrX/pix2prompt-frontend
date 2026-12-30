@@ -1,0 +1,7 @@
+services:
+  pix2prompt-frontend:
+    image: ghcr.io/noitrx/pix2prompt-frontend:latest
+    container_name: pix2prompt-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:80"
