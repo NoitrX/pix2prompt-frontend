@@ -1,0 +1,21 @@
+{
+  "name": "Pix2Prompt",
+  "short_name": "Pix2Prompt",
+  "description": "Playful 3D UI reference playground and copy-ready interface prompt vault.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F8FF",
+  "theme_color": "#FACC15",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
